@@ -1,5 +1,8 @@
 # 💳 UPI & Digital Payment Failure Root-Cause & Smart Retry Analytics
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://upi-payment-fail-gkxjw4rnm6hmjusyk3tbdm.streamlit.app/)
+**Live Demo:** https://upi-payment-fail-gkxjw4rnm6hmjusyk3tbdm.streamlit.app/
+
 A production-style **Fintech & Payments Operations Analytics** project built with **Python 3.12, SQLite, Pandas, Plotly, and Streamlit**.  
 It analyzes **36,000 payment transactions** across 60 days to separate **fixable technical failures** (`BANK_TIMEOUT`, `PSP_LATENCY`) from **user/balance failures** (`USER_ABORT`, `INSUFFICIENT_FUNDS`), exposes salary-day & evening bank/gateway congestion, and quantifies GMV saved via **Smart Retry & PSP Auto-Failover**.
 
