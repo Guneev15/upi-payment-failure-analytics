@@ -1,4 +1,4 @@
-"""Streamlit Executive Fintech Ops Center: UPI & Digital Payment Failure Analytics."""
+"""Streamlit Dashboard: UPI Payment Failure Analysis."""
 
 from __future__ import annotations
 
@@ -31,92 +31,146 @@ DATA_DIR = APP_ROOT / "data"
 DB_PATH = DATA_DIR / "payments.db"
 
 st.set_page_config(
-    page_title="UPI & Payment Failure Recovery Ops Center",
-    page_icon="💳",
+    page_title="UPI Payment Analysis",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 CUSTOM_CSS = """
 <style>
+    .stApp {
+        background-color: #FFFFFF;
+        color: #111827;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #F9FAFB;
+        border-right: 1px solid #E5E7EB;
+    }
     .block-container {
-        padding-top: 1.4rem;
-        padding-bottom: 2rem;
+        padding-top: 1.6rem;
+        padding-bottom: 2.5rem;
+        max-width: 1220px;
     }
-    .hero-banner {
-        background: linear-gradient(135deg, #111827 0%, #0F172A 60%, #172554 100%);
-        border: 1px solid rgba(56, 189, 248, 0.25);
-        border-radius: 14px;
-        padding: 1.25rem 1.5rem;
-        margin-bottom: 1.2rem;
+    .page-header {
+        padding-bottom: 0.9rem;
+        margin-bottom: 1.15rem;
+        border-bottom: 1px solid #E5E7EB;
     }
-    .hero-title {
-        font-size: 1.65rem;
-        font-weight: 700;
-        color: #F8FAFC;
+    .page-header h1 {
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: #111827;
         margin: 0 0 0.25rem 0;
         letter-spacing: -0.02em;
+        line-height: 1.25;
     }
-    .hero-subtitle {
-        font-size: 0.94rem;
-        color: #94A3B8;
+    .page-header p {
+        font-size: 0.92rem;
+        color: #6B7280;
         margin: 0;
     }
+    div[data-testid="stRadio"] > div[role="radiogroup"] {
+        display: flex;
+        flex-direction: row;
+        gap: 1.75rem;
+        border-bottom: 1px solid #E5E7EB;
+        padding-bottom: 0;
+        margin-bottom: 1.35rem;
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label {
+        margin: 0 !important;
+        padding: 0.5rem 0.1rem 0.65rem 0.1rem !important;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px !important;
+        cursor: pointer;
+        transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label > div:first-child {
+        display: none !important;
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label p {
+        font-size: 0.92rem !important;
+        font-weight: 500 !important;
+        color: #6B7280 !important;
+        margin: 0 !important;
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:hover p {
+        color: #111827 !important;
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) {
+        border-bottom: 2px solid #2563EB !important;
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) p {
+        color: #111827 !important;
+        font-weight: 600 !important;
+    }
     .kpi-card {
-        background: linear-gradient(180deg, #111827 0%, #0F172A 100%);
-        border: 1px solid #1E293B;
-        border-top: 3px solid #38BDF8;
-        border-radius: 12px;
-        padding: 0.95rem 1.05rem;
-        box-shadow: 0 4px 16px rgba(2, 6, 23, 0.45);
-    }
-    .kpi-card.warn {
-        border-top-color: #F59E0B;
-    }
-    .kpi-card.danger {
-        border-top-color: #F43F5E;
-    }
-    .kpi-card.success {
-        border-top-color: #10B981;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 8px;
+        padding: 0.9rem 1rem;
     }
     .kpi-label {
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #94A3B8;
+        letter-spacing: 0.05em;
+        color: #6B7280;
         margin-bottom: 0.35rem;
         font-weight: 600;
     }
     .kpi-value {
-        font-size: 1.62rem;
-        font-weight: 700;
-        color: #F8FAFC;
-        line-height: 1.15;
+        font-size: 1.52rem;
+        font-weight: 600;
+        color: #111827;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
     }
     .kpi-delta {
         font-size: 0.80rem;
-        color: #CBD5E1;
-        margin-top: 0.32rem;
+        color: #6B7280;
+        margin-top: 0.35rem;
+        font-variant-numeric: tabular-nums;
     }
-    .insight-box {
-        background-color: #111827;
-        border-left: 4px solid #38BDF8;
-        border-radius: 8px;
-        padding: 0.85rem 1rem;
-        margin: 0.6rem 0 1rem 0;
-        color: #E2E8F0;
-        font-size: 0.91rem;
+    .kpi-delta.danger {
+        color: #DC2626;
+    }
+    .kpi-delta.success {
+        color: #059669;
+    }
+    .kpi-delta.accent {
+        color: #2563EB;
+    }
+    .note-callout {
+        background-color: #F9FAFB;
+        border: 1px solid #E5E7EB;
+        border-left: 3px solid #2563EB;
+        border-radius: 6px;
+        padding: 0.8rem 1rem;
+        margin: 0.5rem 0 1.1rem 0;
+        color: #374151;
+        font-size: 0.9rem;
+    }
+    .section-heading {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #111827;
+        margin: 0.25rem 0 0.65rem 0;
+    }
+    .spacer-md {
+        height: 1.1rem;
     }
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 PLOTLY_LAYOUT = dict(
-    template="plotly_dark",
-    paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="#0F172A",
-    font=dict(color="#F8FAFC", family="sans-serif"),
-    margin=dict(l=40, r=25, t=50, b=40),
+    template="plotly_white",
+    paper_bgcolor="#FFFFFF",
+    plot_bgcolor="#FFFFFF",
+    font=dict(color="#111827", family="sans-serif", size=12),
+    margin=dict(l=40, r=24, t=40, b=40),
+    xaxis=dict(showgrid=False, linecolor="#E5E7EB", tickfont=dict(color="#6B7280")),
+    yaxis=dict(gridcolor="#F3F4F6", zerolinecolor="#E5E7EB", tickfont=dict(color="#6B7280")),
 )
 
 
@@ -151,14 +205,14 @@ def get_transactions(
     )
 
 
-def render_kpi_card(label: str, value: str, delta: str, variant: str = "") -> None:
-    css_class = f"kpi-card {variant}".strip()
+def render_kpi_card(label: str, value: str, delta: str, delta_tone: str = "") -> None:
+    delta_cls = f"kpi-delta {delta_tone}".strip()
     st.markdown(
         f"""
-        <div class="{css_class}">
+        <div class="kpi-card">
             <div class="kpi-label">{label}</div>
             <div class="kpi-value">{value}</div>
-            <div class="kpi-delta">{delta}</div>
+            <div class="{delta_cls}">{delta}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -179,19 +233,16 @@ def main() -> None:
 
     st.markdown(
         """
-        <div class="hero-banner">
-            <div class="hero-title">💳 UPI & Digital Payment Failure Root-Cause & Smart Retry Ops Center</div>
-            <div class="hero-subtitle">
-                36,000 payment telemetry events across UPI Intent, UPI Collect, Cards & Wallets — diagnosing bank timeouts,
-                PSP latency spikes, and smart retry GMV recovery.
-            </div>
+        <div class="page-header">
+            <h1>UPI Payment Failure Analysis</h1>
+            <p>36,000 payment events across UPI Intent, UPI Collect, Cards, and Wallets diagnosing bank timeouts, PSP latency, and retry recovery.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     # Sidebar Filters
-    st.sidebar.header("🎛️ Payment Telemetry Filters")
+    st.sidebar.header("Filters")
     selected_rails = st.sidebar.multiselect("Payment Rail", all_rails, default=all_rails)
     selected_banks = st.sidebar.multiselect("Issuing Bank", all_banks, default=all_banks)
     selected_gateways = st.sidebar.multiselect("PSP Gateway", all_gateways, default=all_gateways)
@@ -199,13 +250,13 @@ def main() -> None:
 
     st.sidebar.markdown("---")
     st.sidebar.caption(
-        "**Technical Failures:** `BANK_TIMEOUT`, `PSP_LATENCY`\n\n"
-        "**Non-Recoverable:** `INSUFFICIENT_FUNDS`\n\n"
-        "**Database:** `data/payments.db` (SQLite)"
+        "Technical Failures: `BANK_TIMEOUT`, `PSP_LATENCY`\n\n"
+        "Non-Recoverable: `INSUFFICIENT_FUNDS`\n\n"
+        "Source: `data/payments.db`"
     )
 
     if not selected_rails or not selected_banks or not selected_gateways or not selected_buckets:
-        st.warning("Please select at least one option in every sidebar filter to analyze payments.")
+        st.warning("Select at least one option in every sidebar filter to view results.")
         return
 
     txns_df = get_transactions(
@@ -218,6 +269,14 @@ def main() -> None:
         st.warning("No transactions match the selected filters.")
         return
 
+    # Top Navigation (renders only the active view)
+    active_view = st.radio(
+        "Navigation",
+        ["Overview", "Bank & PSP", "Retry Simulator", "Notes"],
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+
     kpis = compute_payment_kpis(txns_df)
 
     # KPI Strip
@@ -226,7 +285,7 @@ def main() -> None:
         render_kpi_card(
             "Final Success Rate",
             f"{kpis['final_sr_pct']:.2f}%",
-            f"Initial: {kpis['initial_sr_pct']:.2f}% (+{kpis['sr_lift_pp']:.2f} pp retry lift)",
+            f"Initial: {kpis['initial_sr_pct']:.2f}% (+{kpis['sr_lift_pp']:.2f} pp lift)",
             "success",
         )
     with c2:
@@ -234,20 +293,19 @@ def main() -> None:
             "Technical Failure (TFR)",
             f"{kpis['technical_failure_rate_pct']:.2f}%",
             "Bank Timeout + PSP Latency",
-            "warn" if kpis["technical_failure_rate_pct"] > 5 else "success",
+            "danger" if kpis["technical_failure_rate_pct"] > 5 else "",
         )
     with c3:
         render_kpi_card(
             "User Drop-off Rate",
             f"{kpis['user_dropoff_rate_pct']:.2f}%",
-            f"Business/Limit Fails: {kpis['business_failure_rate_pct']:.2f}%",
-            "warn",
+            f"Business/Limit: {kpis['business_failure_rate_pct']:.2f}%",
         )
     with c4:
         render_kpi_card(
             "Recovered GMV (Retries)",
             format_inr(kpis["recovered_gmv_inr"]),
-            f"{kpis['gmv_recovery_rate_pct']:.1f}% of failed GMV saved",
+            f"{kpis['gmv_recovery_rate_pct']:.1f}% of failed GMV",
             "success",
         )
     with c5:
@@ -258,39 +316,44 @@ def main() -> None:
             "danger",
         )
 
-    st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div class='spacer-md'></div>", unsafe_allow_html=True)
 
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "🔀 Payment Funnel & Sankey Flow",
-        "🏦 Bank & PSP Reliability Matrix",
-        "🚀 Smart Retry GMV Recovery Simulator",
-        "🗄️ SQL Explorer & Plain-English Guide",
-    ])
-
-    # ---------------- TAB 1: Payment Funnel & Sankey Flow ----------------
-    with tab1:
-        st.subheader("Failed Payment Flow: Payment Rail → Failure Category → Retry Outcome")
+    # ---------------- VIEW 1: Overview ----------------
+    if active_view == "Overview":
+        st.markdown(
+            "<div class='section-heading'>Failed Payment Flow: Payment Rail -> Failure Category -> Retry Outcome</div>",
+            unsafe_allow_html=True,
+        )
         nodes, sources, targets, values, link_colors, _ = compute_sankey_flow(txns_df)
         if nodes:
             node_colors = []
             for n in nodes:
                 if n == "Recovered (Retry Success)":
-                    node_colors.append("#10B981")
+                    node_colors.append("#059669")
                 elif n == "Permanently Lost":
-                    node_colors.append("#F43F5E")
+                    node_colors.append("#DC2626")
                 elif n in ("BANK_TIMEOUT", "PSP_LATENCY"):
-                    node_colors.append("#F59E0B")
+                    node_colors.append("#2563EB")
                 elif n in ("USER_ABORT", "INSUFFICIENT_FUNDS", "LIMIT_EXCEEDED"):
                     node_colors.append("#94A3B8")
                 else:
-                    node_colors.append("#38BDF8")
+                    node_colors.append("#1F2937")
+
+            clean_link_colors = []
+            for c in link_colors:
+                if "16, 185, 129" in c:
+                    clean_link_colors.append("rgba(5, 150, 105, 0.28)")
+                elif "244, 63, 94" in c:
+                    clean_link_colors.append("rgba(220, 38, 38, 0.24)")
+                else:
+                    clean_link_colors.append("rgba(148, 163, 184, 0.30)")
 
             sankey_fig = go.Figure(
                 go.Sankey(
                     node=dict(
                         pad=16,
-                        thickness=20,
-                        line=dict(color="#0F172A", width=1),
+                        thickness=18,
+                        line=dict(color="#E5E7EB", width=1),
                         label=nodes,
                         color=node_colors,
                     ),
@@ -298,23 +361,31 @@ def main() -> None:
                         source=sources,
                         target=targets,
                         value=values,
-                        color=link_colors,
+                        color=clean_link_colors,
                     ),
                 )
             )
-            sankey_fig.update_layout(**PLOTLY_LAYOUT, height=430)
+            sankey_fig.update_layout(
+                template="plotly_white",
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                font=dict(color="#111827", family="sans-serif", size=12),
+                margin=dict(l=16, r=16, t=20, b=20),
+                height=410,
+            )
             st.plotly_chart(sankey_fig, use_container_width=True)
 
         pareto_df = compute_failure_pareto(txns_df)
         if not pareto_df.empty:
-            st.subheader("Failure Reason Pareto (Volume & Cumulative %)")
+            st.markdown("<div class='spacer-md'></div>", unsafe_allow_html=True)
+            st.markdown("<div class='section-heading'>Failure Reason Pareto (Volume & Cumulative %)</div>", unsafe_allow_html=True)
             pareto_fig = make_subplots(specs=[[{"secondary_y": True}]])
             pareto_fig.add_trace(
                 go.Bar(
                     x=pareto_df["failure_reason"],
                     y=pareto_df["failed_txns"],
                     name="Failed Transactions",
-                    marker_color="#38BDF8",
+                    marker_color="#1F2937",
                     text=pareto_df["failed_txns"],
                     textposition="outside",
                 ),
@@ -326,42 +397,72 @@ def main() -> None:
                     y=pareto_df["cumulative_pct"],
                     name="Cumulative %",
                     mode="lines+markers",
-                    line=dict(color="#F59E0B", width=3),
-                    marker=dict(size=8),
+                    line=dict(color="#2563EB", width=2.5),
+                    marker=dict(size=7, color="#2563EB"),
                 ),
                 secondary_y=True,
             )
-            pareto_fig.update_layout(**PLOTLY_LAYOUT, height=360, legend_title="")
-            pareto_fig.update_yaxes(title_text="Failed Txns", secondary_y=False)
-            pareto_fig.update_yaxes(title_text="Cumulative %", range=[0, 108], secondary_y=True)
+            pareto_fig.update_layout(
+                template="plotly_white",
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                font=dict(color="#111827", family="sans-serif", size=12),
+                margin=dict(l=40, r=24, t=40, b=40),
+                height=360,
+                legend_title="",
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            )
+            pareto_fig.update_xaxes(showgrid=False, linecolor="#E5E7EB", tickfont=dict(color="#6B7280"))
+            pareto_fig.update_yaxes(
+                title_text="Failed Txns",
+                gridcolor="#F3F4F6",
+                zerolinecolor="#E5E7EB",
+                tickfont=dict(color="#6B7280"),
+                secondary_y=False,
+            )
+            pareto_fig.update_yaxes(
+                title_text="Cumulative %",
+                range=[0, 108],
+                showgrid=False,
+                tickfont=dict(color="#6B7280"),
+                secondary_y=True,
+            )
             st.plotly_chart(pareto_fig, use_container_width=True)
 
-    # ---------------- TAB 2: Bank & PSP Reliability Matrix ----------------
-    with tab2:
-        st.subheader("Issuing Bank × Hour Initial Failure Rate (%)")
+    # ---------------- VIEW 2: Bank & PSP ----------------
+    elif active_view == "Bank & PSP":
+        st.markdown("<div class='section-heading'>Issuing Bank x Hour Initial Failure Rate (%)</div>", unsafe_allow_html=True)
         st.markdown(
-            "<div class='insight-box'>"
-            "Watch evening checkout hours (<b>19:00–22:00</b>) where bank switch congestion spikes timeout rates "
-            "(especially <b>SBI</b> and <b>YES_BANK</b>)."
+            "<div class='note-callout'>"
+            "Evening checkout hours (<strong>19:00-22:00</strong>) drive elevated bank switch congestion and timeout spikes, "
+            "most visibly for <strong>SBI</strong> and <strong>YES_BANK</strong>."
             "</div>",
             unsafe_allow_html=True,
         )
         bank_matrix = compute_bank_hour_failure_matrix(txns_df)
         hm_fig = px.imshow(
             bank_matrix,
-            labels=dict(x="Hour of Day (0–23)", y="Issuing Bank", color="Failure %"),
+            labels=dict(x="Hour of Day (00-23)", y="Issuing Bank", color="Failure %"),
             x=[f"{h:02d}:00" for h in bank_matrix.columns],
             y=bank_matrix.index.tolist(),
-            color_continuous_scale=["#0F172A", "#0284C7", "#F59E0B", "#EF4444"],
+            color_continuous_scale=["#F9FAFB", "#DBEAFE", "#2563EB", "#DC2626"],
             aspect="auto",
             text_auto=".0f",
         )
-        hm_fig.update_layout(**PLOTLY_LAYOUT, height=360)
+        hm_fig.update_layout(
+            template="plotly_white",
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            font=dict(color="#111827", family="sans-serif", size=12),
+            margin=dict(l=40, r=24, t=24, b=40),
+            height=350,
+        )
         st.plotly_chart(hm_fig, use_container_width=True)
 
-        col_b1, col_b2 = st.columns(2)
+        st.markdown("<div class='spacer-md'></div>", unsafe_allow_html=True)
+        col_b1, col_b2 = st.columns(2, gap="large")
         with col_b1:
-            st.subheader("PSP Gateway: Avg Latency vs. Failure Rate")
+            st.markdown("<div class='section-heading'>PSP Gateway: Avg Latency vs. Failure Rate</div>", unsafe_allow_html=True)
             psp_df = compute_psp_reliability(txns_df)
             psp_fig = px.scatter(
                 psp_df,
@@ -371,7 +472,11 @@ def main() -> None:
                 color="psp_gateway",
                 text="psp_gateway",
                 hover_data=["p90_latency_ms", "psp_latency_fail_pct"],
-                color_discrete_sequence=["#F43F5E", "#38BDF8", "#10B981"],
+                color_discrete_map={
+                    "Gateway_A": "#2563EB",
+                    "Gateway_B": "#DC2626",
+                    "Gateway_C": "#94A3B8",
+                },
             )
             psp_fig.update_traces(textposition="top center")
             psp_fig.update_layout(
@@ -384,10 +489,10 @@ def main() -> None:
             st.plotly_chart(psp_fig, use_container_width=True)
 
         with col_b2:
-            st.subheader("Salary Window (1st–3rd) vs. Normal Days Failure %")
+            st.markdown("<div class='section-heading'>Salary Window (1st-3rd) vs. Normal Days Failure %</div>", unsafe_allow_html=True)
             sal_df = (
                 txns_df.assign(
-                    period=txns_df["is_salary_window"].map({1: "Salary Window (1st–3rd)", 0: "Normal Days (4th–31st)"}),
+                    period=txns_df["is_salary_window"].map({1: "Salary Window (1st-3rd)", 0: "Normal Days (4th-31st)"}),
                     is_fail=(txns_df["initial_status"] == "FAILED").astype(float) * 100.0,
                 )
                 .groupby(["issuing_bank", "period"], as_index=False)
@@ -401,8 +506,8 @@ def main() -> None:
                 barmode="group",
                 text_auto=".1f",
                 color_discrete_map={
-                    "Salary Window (1st–3rd)": "#F43F5E",
-                    "Normal Days (4th–31st)": "#38BDF8",
+                    "Salary Window (1st-3rd)": "#2563EB",
+                    "Normal Days (4th-31st)": "#94A3B8",
                 },
             )
             sal_fig.update_layout(
@@ -411,18 +516,22 @@ def main() -> None:
                 xaxis_title="Issuing Bank",
                 yaxis_title="Initial Failure Rate (%)",
                 legend_title="",
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             )
             st.plotly_chart(sal_fig, use_container_width=True)
 
-    # ---------------- TAB 3: Smart Retry GMV Recovery Simulator ----------------
-    with tab3:
-        st.subheader("🚀 Smart Retry Policy Simulator (PSP Auto-Failover & Exponential Backoff)")
-        st.write(
-            "Configure automated recovery policies for **technical failures** (`PSP_LATENCY` and `BANK_TIMEOUT`). "
-            "Note that `INSUFFICIENT_FUNDS` stays at 0% recovery because retries cannot manufacture account balance."
+    # ---------------- VIEW 3: Retry Simulator ----------------
+    elif active_view == "Retry Simulator":
+        st.markdown(
+            "<div class='section-heading'>Smart Retry Policy Simulator (PSP Auto-Failover & Exponential Backoff)</div>",
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            "Configure automated recovery policies for technical failures (PSP_LATENCY and BANK_TIMEOUT). "
+            "INSUFFICIENT_FUNDS remains at 0% recovery because retries cannot resolve balance shortfalls."
         )
 
-        sc1, sc2, sc3 = st.columns([1.2, 1.2, 0.9])
+        sc1, sc2, sc3 = st.columns([1.2, 1.2, 0.9], gap="large")
         with sc1:
             enable_failover = st.toggle("Enable Auto-Failover PSP Routing", value=True)
             failover_rate = st.slider(
@@ -444,11 +553,14 @@ def main() -> None:
                 disabled=not enable_backoff,
             )
         with sc3:
-            st.info(
-                "**Policy Rules:**\n"
-                "- `PSP_LATENCY` → Auto-switch to Gateway_A\n"
-                "- `BANK_TIMEOUT` → Backoff 2s / 5s retry\n"
-                "- `INSUFFICIENT_FUNDS` → 0% (Never retried)"
+            st.markdown(
+                "<div class='note-callout' style='margin-top:0;'>"
+                "<strong>Policy Rules</strong><br>"
+                "<code>PSP_LATENCY</code> -> Switch to Gateway_A<br>"
+                "<code>BANK_TIMEOUT</code> -> Backoff 2s / 5s retry<br>"
+                "<code>INSUFFICIENT_FUNDS</code> -> 0% (Skip retry)"
+                "</div>",
+                unsafe_allow_html=True,
             )
 
         eff_failover = failover_rate if enable_failover else 0
@@ -465,19 +577,19 @@ def main() -> None:
             )
         with k2:
             inc = sim["incremental_gmv_saved_inr"]
-            variant = "success" if inc >= 0 else "warn"
+            tone = "success" if inc >= 0 else "danger"
             render_kpi_card(
                 "Incremental GMV Uplift",
                 f"{'+' if inc >= 0 else ''}{format_inr(inc)}",
-                f"Vs. current observed retry policy",
-                variant,
+                "Vs. observed retry baseline",
+                tone,
             )
         with k3:
             render_kpi_card(
                 "Simulated Final SR",
                 f"{sim['simulated_final_sr_pct']:.2f}%",
-                f"Initial SR: {sim['baseline_initial_sr_pct']:.2f}% | Current Final: {sim['baseline_final_sr_pct']:.2f}%",
-                "success",
+                f"Initial: {sim['baseline_initial_sr_pct']:.2f}% | Baseline: {sim['baseline_final_sr_pct']:.2f}%",
+                "accent",
             )
         with k4:
             render_kpi_card(
@@ -487,8 +599,13 @@ def main() -> None:
                 "success",
             )
 
+        st.markdown("<div class='spacer-md'></div>", unsafe_allow_html=True)
         rec_breakdown = pd.DataFrame({
-            "Component": ["PSP Auto-Failover (PSP_LATENCY)", "Smart Backoff (BANK_TIMEOUT)", "Manual User Retries (Non-Tech)"],
+            "Component": [
+                "PSP Auto-Failover (PSP_LATENCY)",
+                "Smart Backoff (BANK_TIMEOUT)",
+                "Manual User Retries (Non-Tech)",
+            ],
             "Recovered GMV (INR)": [
                 sim["psp_failover_gmv_inr"],
                 sim["bank_backoff_gmv_inr"],
@@ -501,23 +618,27 @@ def main() -> None:
             y="Recovered GMV (INR)",
             color="Component",
             text_auto=".3s",
-            color_discrete_sequence=["#38BDF8", "#10B981", "#94A3B8"],
+            color_discrete_map={
+                "PSP Auto-Failover (PSP_LATENCY)": "#2563EB",
+                "Smart Backoff (BANK_TIMEOUT)": "#059669",
+                "Manual User Retries (Non-Tech)": "#94A3B8",
+            },
         )
-        sim_bar.update_layout(**PLOTLY_LAYOUT, height=340, showlegend=False, xaxis_title="", yaxis_title="Recovered GMV (₹)")
+        sim_bar.update_layout(**PLOTLY_LAYOUT, height=340, showlegend=False, xaxis_title="", yaxis_title="Recovered GMV (INR)")
         st.plotly_chart(sim_bar, use_container_width=True)
 
-    # ---------------- TAB 4: SQL Explorer & Plain-English Guide ----------------
-    with tab4:
-        st.subheader("🗄️ Live SQLite Query Explorer")
+    # ---------------- VIEW 4: Notes ----------------
+    else:
+        st.markdown("<div class='section-heading'>SQLite Query Explorer</div>", unsafe_allow_html=True)
         query_map = {
             "1. Payment Rail Funnel & TFR Summary": SQL_RAIL_SUMMARY,
             "2. PSP Gateway Latency & Reliability": SQL_PSP_RELIABILITY,
             "3. Issuing Bank Salary-Day Congestion": SQL_BANK_CONGESTION,
             "4. Failure Reason Pareto & Recovery": SQL_FAILURE_PARETO,
         }
-        chosen_q = st.selectbox("Select an analytical SQL query to inspect & execute against `data/payments.db`:", list(query_map.keys()))
+        chosen_q = st.selectbox("Select an analytical SQL query to run against `data/payments.db`:", list(query_map.keys()))
         sql_text = query_map[chosen_q].strip()
-        q1, q2 = st.columns([1.05, 1.15])
+        q1, q2 = st.columns([1.05, 1.15], gap="large")
         with q1:
             st.code(sql_text, language="sql")
         with q2:
@@ -525,33 +646,33 @@ def main() -> None:
             st.dataframe(result_df, use_container_width=True, hide_index=True)
 
         st.markdown("---")
-        st.subheader("📘 Plain-English Guide: TFR, Sankey Flows & Retry Economics")
-        g1, g2, g3 = st.columns(3)
+        st.markdown("<div class='section-heading'>Methodology & Metric Definitions</div>", unsafe_allow_html=True)
+        g1, g2, g3 = st.columns(3, gap="large")
         with g1:
             st.markdown(
                 """
-                **What is Technical Failure Rate (TFR)?**
-                - Not all failed payments are the platform's fault!
-                - If a customer has ₹0 in their account (`INSUFFICIENT_FUNDS`), no engineering fix can make it succeed.
-                - **TFR** isolates failures caused by tech infrastructure (`BANK_TIMEOUT` + `PSP_LATENCY`) so engineering teams focus only on *fixable* drops.
+                **Technical Failure Rate (TFR)**
+                - Not all failed payments are caused by platform infrastructure.
+                - If a customer has insufficient account balance (`INSUFFICIENT_FUNDS`), retries cannot succeed.
+                - TFR isolates infrastructure drops (`BANK_TIMEOUT` + `PSP_LATENCY`) so engineering teams target fixable failures.
                 """
             )
         with g2:
             st.markdown(
                 """
-                **How to read the Sankey Diagram:**
-                - **Left:** Payment method (`UPI_INTENT`, `UPI_COLLECT`, etc.)
-                - **Middle:** Exact reason the transaction failed
-                - **Right:** Did a smart retry save the order (`Recovered`), or was revenue `Permanently Lost`?
-                - Thicker bands = bigger transaction volumes to prioritize.
+                **Reading the Sankey Flow**
+                - **Left:** Payment method (`UPI_INTENT`, `UPI_COLLECT`, `CARD`, `WALLET`).
+                - **Middle:** Root failure reason.
+                - **Right:** Retry outcome (`Recovered` vs. `Permanently Lost`).
+                - Ribbon width is proportional to transaction count.
                 """
             )
         with g3:
             st.markdown(
                 """
-                **Why Smart Retry Economics Matter:**
-                - Retrying `INSUFFICIENT_FUNDS` wastes compute and annoys banks.
-                - Routing `PSP_LATENCY` failures automatically to a healthy backup gateway (**PSP Auto-Failover**) or retrying `BANK_TIMEOUT` with **Exponential Backoff** rescues **60–80%+** of lost technical GMV cleanly!
+                **Smart Retry Economics**
+                - Retrying `INSUFFICIENT_FUNDS` wastes switch quota and degrades user experience.
+                - Routing `PSP_LATENCY` failures to a healthy backup gateway (PSP Auto-Failover) and retrying `BANK_TIMEOUT` with Exponential Backoff recovers the majority of technical failures.
                 """
             )
 

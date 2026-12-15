@@ -1,24 +1,24 @@
-# 💳 UPI & Digital Payment Failure Root-Cause & Smart Retry Analytics
+# UPI Payment Failure Analysis
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://upi-payment-fail-gkxjw4rnm6hmjusyk3tbdm.streamlit.app/)
 **Live Demo:** https://upi-payment-fail-gkxjw4rnm6hmjusyk3tbdm.streamlit.app/
 
-A production-style **Fintech & Payments Operations Analytics** project built with **Python 3.12, SQLite, Pandas, Plotly, and Streamlit**.  
-It analyzes **36,000 payment transactions** across 60 days to separate **fixable technical failures** (`BANK_TIMEOUT`, `PSP_LATENCY`) from **user/balance failures** (`USER_ABORT`, `INSUFFICIENT_FUNDS`), exposes salary-day & evening bank/gateway congestion, and quantifies GMV saved via **Smart Retry & PSP Auto-Failover**.
+A **Fintech & Payments Operations Analytics** project built with **Python 3.12, SQLite, Pandas, Plotly, and Streamlit**.  
+It analyzes **36,000 payment transactions** across 60 days to separate **fixable technical failures** (`BANK_TIMEOUT`, `PSP_LATENCY`) from **user/balance failures** (`USER_ABORT`, `INSUFFICIENT_FUNDS`), exposes salary-day and evening bank/gateway congestion, and quantifies GMV saved via **Smart Retry & PSP Auto-Failover**.
 
 ---
 
-## 🎯 Business Problem
+## Business Problem
 A single headline "Success Rate" hides millions in recoverable GMV:
 - Out of **36,000 attempted payments** worth **₹3.83 Cr** (`₹3,82,74,677.68`), **13.18% fail initially** (Initial SR = **86.82%**), putting **₹51.58 L** (`₹51,58,266.36`) at risk.
-- Retrying failed payments blindly (like retrying `INSUFFICIENT_FUNDS`) wastes bank switch quota and annoys users.
+- Retrying failed payments blindly (like retrying `INSUFFICIENT_FUNDS`) wastes bank switch quota and degrades checkout UX.
 - Fintech payment teams must separate **Technical Failure Rate (TFR)** from user drop-offs, isolate slow PSP gateways & overloaded banks, and route technical failures through **Auto-Failover** and **Exponential Backoff**.
 
 ---
 
-## 📊 Key Findings (Verified on 36,000 Transactions / 60 Days)
+## Key Findings (Verified on 36,000 Transactions / 60 Days)
 
-### 1. Executive Payment Funnel KPIs
+### 1. Payment Funnel KPIs
 | Metric | Verified Value |
 |---|---:|
 | **Total Transactions** | 36,000 |
@@ -39,20 +39,20 @@ A single headline "Success Rate" hides millions in recoverable GMV:
 | **CARD** | 6,513 | 88.10% | 92.14% | 6.73% | 1.84% |
 | **WALLET** | 4,368 | 88.46% | 92.70% | 7.33% | 1.88% |
 
-> **Key Insight:** `UPI_COLLECT` experiences more than **2× the user drop-off (5.89%)** of `UPI_INTENT` (2.63%) because switching apps and typing a PIN before expiry creates checkout friction.
+> **Key Insight:** `UPI_COLLECT` experiences more than **2x the user drop-off (5.89%)** of `UPI_INTENT` (2.63%) because switching apps and typing a PIN before expiry creates checkout friction.
 
 ### 3. Failure Pareto & Gateway Diagnostics
 - **Top 3 Failure Causes (~79.2% of all failures):** `BANK_TIMEOUT` (1,454 txns / 30.64%), `USER_ABORT` (1,165 txns / 24.55%), and `PSP_LATENCY` (1,139 txns / 24.00%).
 - **PSP Gateway Bottleneck:** `Gateway_B` runs at **1,798.95 ms avg latency** (P90 **3,142 ms**) with a **16.04% initial failure rate** (vs. `Gateway_A` at **706.87 ms** avg latency and **11.57%** initial failure rate).
-- **Salary-Day Congestion (1st–3rd of month):** `SBI` initial failure jumps from **14.71% → 18.10%** during the salary window, and `YES_BANK` records a **6.32%** bank-timeout rate.
+- **Salary-Day Congestion (1st-3rd of month):** `SBI` initial failure jumps from **14.71% -> 18.10%** during the salary window, and `YES_BANK` records a **6.32%** bank-timeout rate.
 - **Smart Retry Policy Simulation (82% PSP Failover, 70% Bank Backoff):** Boosts Final SR to **92.57%** and recovers **₹21,71,770.49** (**+₹4,99,098.02 incremental GMV saved** beyond the observed baseline).
 
 ---
 
-## 🏗️ Project Structure
+## Project Structure
 ```text
 upi-payment-failure-analytics/
-├── .streamlit/config.toml        # Dark slate executive theme
+├── .streamlit/config.toml        # Light minimalist theme
 ├── data/
 │   ├── payments.db               # SQLite DB (table: transactions)
 │   └── transactions.csv
@@ -64,15 +64,15 @@ upi-payment-failure-analytics/
 │   └── analytics.py              # SQLite queries, Sankey, Pareto & Retry Simulator
 ├── tests/
 │   └── test_core.py              # unittest suite
-├── app.py                        # 4-tab Fintech Ops Center dashboard
-├── INTERVIEW_GUIDE.md            # Plain-English concepts & interview Q&A
+├── app.py                        # 4-view Streamlit + Plotly dashboard
+├── INTERVIEW_GUIDE.md            # Core concepts & interview Q&A
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## 🚀 Quickstart
+## Quickstart
 
 ```bash
 # 1. Install dependencies
@@ -90,8 +90,8 @@ streamlit run app.py
 
 ---
 
-## 🖥️ Dashboard Walkthrough (4 Tabs)
-1. **Payment Funnel & Sankey Flow:** Interactive Plotly Sankey (`Rail → Failure Category → Retry Outcome`) + Failure Reason Pareto with cumulative % curve.
-2. **Bank & PSP Reliability Matrix:** Issuing Bank × Hour failure heatmap + PSP Gateway latency vs. failure bubble chart + Salary-window vs. Normal-day comparison.
-3. **Smart Retry GMV Recovery Simulator:** Toggles and sliders for PSP Auto-Failover & Exponential Backoff showing live Final SR lift and incremental GMV saved.
-4. **SQL Explorer & Plain-English Guide:** Execute real analytical SQL queries against `data/payments.db` alongside plain-English explanations of TFR, Sankey, and retry economics.
+## Dashboard Walkthrough (4 Views)
+1. **Overview:** Interactive Plotly Sankey (`Rail -> Failure Category -> Retry Outcome`) + Failure Reason Pareto with cumulative % curve.
+2. **Bank & PSP:** Issuing Bank x Hour failure heatmap + PSP Gateway latency vs. failure bubble chart + Salary-window vs. Normal-day comparison.
+3. **Retry Simulator:** Toggles and sliders for PSP Auto-Failover & Exponential Backoff showing live Final SR lift and incremental GMV saved.
+4. **Notes:** Execute analytical SQL queries against `data/payments.db` alongside definitions of TFR, Sankey flows, and retry economics.
